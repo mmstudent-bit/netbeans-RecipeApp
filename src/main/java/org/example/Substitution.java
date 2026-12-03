@@ -1,58 +1,49 @@
-package org.example;
-
 public class Substitution {
-    private int substitutionID;
+
+    private int substitutionId;
     private Ingredient originalIngredient;
     private Ingredient substituteIngredient;
     private String note;
 
-    public Substitution(){}
-    public Substitution(int substitutionID, Ingredient originalIngredient, Ingredient substituteIngredient){
-        this.substitutionID = substitutionID;
+    public Substitution() {}
+
+    public Substitution(int substitutionId, Ingredient originalIngredient, 
+                        Ingredient substituteIngredient, String note) {
+        this.substitutionId = substitutionId;
+        setOriginalIngredient(originalIngredient);
+        setSubstituteIngredient(substituteIngredient);
+        this.note = note;
+    }
+
+    public String getFormattedSubstitution() {
+        String origName = (originalIngredient != null) ? originalIngredient.getIngredientName() : "Original";
+        String subName = (substituteIngredient != null) ? substituteIngredient.getIngredientName() : "Substitute";
+        if (note != null && !note.trim().isEmpty()) {
+            return String.format("Replace %s with %s (%s)", origName, subName, note.trim());
+        }
+        return String.format("Replace %s with %s", origName, subName);
+    }
+
+    public boolean isValidSubstitution() {
+        if (originalIngredient == null || substituteIngredient == null) return false;
+        return originalIngredient.getIngredientId() != substituteIngredient.getIngredientId();
+    }
+
+    public int getSubstitutionId() { return substitutionId; }
+    public void setSubstitutionId(int substitutionId) { this.substitutionId = substitutionId; }
+
+    public Ingredient getOriginalIngredient() { return originalIngredient; }
+    public void setOriginalIngredient(Ingredient originalIngredient) {
+        if (originalIngredient == null) throw new IllegalArgumentException("Original ingredient cannot be null.");
         this.originalIngredient = originalIngredient;
+    }
+
+    public Ingredient getSubstituteIngredient() { return substituteIngredient; }
+    public void setSubstituteIngredient(Ingredient substituteIngredient) {
+        if (substituteIngredient == null) throw new IllegalArgumentException("Substitute ingredient cannot be null.");
         this.substituteIngredient = substituteIngredient;
     }
 
-    public int getSubstitutionID(){
-        return substitutionID;
-    }
-
-    public void setSubstitutionID(int substitutionID){}
-
-    public Ingredient getOriginalIngredient() {
-        return originalIngredient;
-    }
-
-    public void setOriginalIngredient(Ingredient originalIngredient){}
-
-    public Ingredient getSubstituteIngredient() {
-        return substituteIngredient;
-    }
-
-    public void setsubstituteIngredient(){}
-
-    public String getNote(){
-        return this.note;
-    }
-    public void setNote(String Note){
-        this.note = Note;
-    }
-
-    public String getFormattedSubstiution(){
-        String origName = (originalIngredient != null) ? originalIngredient.getIngredientName(): "Original";
-        String subName = (substituteIngredient != null) ? substituteIngredient.getIngredientName(): "substitute";
-
-        if (note != null && !note.trim().isEmpty()){
-            return String.format("Replace %s with %s", origName, subName, note.trim());
-        }
-        return String.format("Replace %s with @s", origName, subName);
-    }
-
-    public boolean isValidSubstitution(){
-        if (originalIngredient == null || substituteIngredient == null){
-            return false;
-        }
-        return getOriginalIngredient() != getSubstituteIngredient();
-    }
-
+    public String getNote() { return note; }
+    public void setNote(String note) { this.note = note; }
 }

@@ -1,76 +1,83 @@
-package org.example;
-
 public class RecipeIngredient {
-    private int recipeIngredientID;
-    private int recipeID;
+
+    private int recipeIngredientId;
+    private int recipeId;
     private Ingredient ingredient;
     private double quantity;
     private String unit;
     private String preparationNote;
 
-    public RecipeIngredient(){}
+    public RecipeIngredient() {}
 
-    public RecipeIngredient(int recipeIngredientID, int recipeID, Ingredient ingredient, double quantity,String unit, String preparationNote){
-        this.recipeIngredientID = recipeIngredientID;
-        this.recipeID = recipeID;
+    public RecipeIngredient(int recipeIngredientId, int recipeId, Ingredient ingredient, 
+                            double quantity, String unit, String preparationNote) {
+        this.recipeIngredientId = recipeIngredientId;
+        this.recipeId = recipeId;
         this.ingredient = ingredient;
-        this.setQuantity(quantity);
+        setQuantity(quantity);
         this.unit = unit;
         this.preparationNote = preparationNote;
     }
 
-    public int getRecipeIngredientID() {
-        return recipeIngredientID;
-    }
-    public void setRecipeIngredientID(int recipeIngredientID){
-        this.recipeIngredientID = recipeIngredientID;
+    public double calculateLineItemCalories() {
+        return (ingredient != null) ? ingredient.getCalories() * quantity : 0.0;
     }
 
-    public int getRecipeID(){
-        return recipeID;
+    public String getFormattedLineItem() {
+        String name = (ingredient != null) ? ingredient.getIngredientName() : "Unknown Ingredient";
+        if (preparationNote != null && !preparationNote.trim().isEmpty()) {
+            return String.format("%.2f %s %s (%s)", quantity, unit, name, preparationNote);
+        }
+        return String.format("%.2f %s %s", quantity, unit, name);
     }
 
-    public void setRecipeID(int recipeID){
-        this.recipeID = recipeID;
+    public int getRecipeIngredientId() { 
+        return recipeIngredientId; 
+    }
+    
+    public void setRecipeIngredientId(int recipeIngredientId) { 
+        this.recipeIngredientId = recipeIngredientId; 
     }
 
-    public Ingredient getIngredient(){
+    public int getRecipeId() { 
+        return recipeId; 
+    }
+    
+    public void setRecipeId(int recipeId) { 
+        this.recipeId = recipeId; 
+    }
+    
+    
+    public Ingredient getIngredient() {
         return ingredient;
     }
-
-    public void setIngredient(Ingredient ingredient){
-        this.ingredient = ingredient;
+    
+    public void setIngredient(Ingredient ingredient) { 
+        this.ingredient = ingredient; 
     }
 
-    public double getQuantity(){
-        return quantity;
+    public double getQuantity() {
+        return quantity; 
     }
-
-    public String getUnit(){
-        return unit;
-    }
-
-    public void setQuantity(double quantity){
+    
+    public void setQuantity(double quantity) {
+        if (quantity < 0) throw new IllegalArgumentException("Quantity cannot be negative.");
         this.quantity = quantity;
     }
 
-    public void setUnit(String unit){
+    public String getUnit() { 
+        return unit; 
+    }
+    
+    public void setUnit(String unit) {
         this.unit = unit;
     }
 
-    public String getPreparationNote(){
-        return preparationNote;
+    public String getPreparationNote() { 
+        return preparationNote; 
     }
-
+    
     public void setPreparationNote(String preparationNote) {
         this.preparationNote = preparationNote;
     }
-
-    public Double calculateItemCalories(){
-        if (this.ingredient == null){
-            return 0.0;
-        }
-        return this.ingredient.getCalories() * this.quantity;
-    }
-
 }
