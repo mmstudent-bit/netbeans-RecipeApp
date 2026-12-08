@@ -1,3 +1,5 @@
+package org.example;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -78,6 +80,7 @@ public class Recipe {
     public void addIngredient(RecipeIngredient ingredient) { this.ingredients.add(ingredient); }
     public void addStep(RecipeStep step) { this.steps.add(step); }
 
+    @Override
     public String toString() {
         return recipeName != null && !recipeName.trim().isEmpty() ? recipeName : "Untitled Recipe";
     }
