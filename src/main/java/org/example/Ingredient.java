@@ -104,4 +104,8 @@ public class Ingredient {
         }
         this.carbs = carbs;
     }
+
+    boolean getIngredientId() {
+        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
+    }
 }

@@ -1,3 +1,5 @@
+package org.example;
+
 public class Substitution {
 
     private int substitutionId;

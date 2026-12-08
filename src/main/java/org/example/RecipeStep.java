@@ -1,3 +1,5 @@
+package org.example;
+
 public class RecipeStep {
 
     private int stepId;

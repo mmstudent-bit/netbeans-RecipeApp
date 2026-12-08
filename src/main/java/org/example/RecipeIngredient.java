@@ -1,3 +1,5 @@
+package org.example;
+
 public class RecipeIngredient {
 
     private int recipeIngredientId;
