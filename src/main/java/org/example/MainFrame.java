@@ -1,4 +1,5 @@
 package org.example; 
+import org.example.DatabaseController;
 import javax.swing.*; 
 import java.awt.*;
 
@@ -15,7 +16,7 @@ public class MainFrame extends javax.swing.JFrame{
     private LoginPanel loginPanel; 
     private RecipeInsertPanel recipeInsertPanel; 
     private RecipeDetailPanel recipeDetailPanel; 
-    private SavedRecipesPanel savedRecipesPanel;
+    private SavedRecipePanel savedRecipesPanel;
 
 public MainFrame() { 
      initComponents();
@@ -37,7 +38,7 @@ private void initComponents(){
     loginPanel = new LoginPanel(this); 
     recipeInsertPanel = new RecipeInsertPanel(this); 
     recipeDetailPanel = new RecipeDetailPanel(this); 
-    savedRecipesPanel = new SavedRecipesPanel(this);
+    savedRecipesPanel = new SavedRecipePanel(this);
     
     containerPanel.add(loginPanel, "LOGIN"); 
     containerPanel.add(recipeInsertPanel, "RECIPE_INSERT"); 
@@ -69,7 +70,7 @@ private void initComponents(){
         return recipeDetailPanel; 
     } 
     
-    public SavedRecipesPanel getSavedRecipesPanel() { 
+    public SavedRecipePanel getSavedRecipesPanel() { 
         return savedRecipesPanel; 
     } 
     

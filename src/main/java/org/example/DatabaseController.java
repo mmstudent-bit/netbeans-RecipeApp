@@ -5,18 +5,17 @@ import java.util.List;
 import java.security.MessageDigest; 
 import java.security.NoSuchAlgorithmException; 
 
-    private String dbUrl;
 
 
     public class DatabaseController { 
-        private final String dbUrl;
-    } 
+        private String dbUrl;
+     
     
-    public DatabaseController() {
+    public void DatabaseController(){
         this.dbUrl = "jdbc:sqlite:recipe_app.db"; 
     } 
     
-    public DatabaseController (String customDbPath) { 
+    public DatabaseController(String customDbPath){ 
         this.dbUrl = "jdbc:sqlite:" + customDbPath; 
     } 
     
@@ -86,6 +85,7 @@ import java.security.NoSuchAlgorithmException;
             System.err.println("Registration error: " + e.getMessage()); return false; 
         } 
     } 
+
     public boolean saveRecipe(Recipe recipe, int userId) { 
         String insertRecipeSQL = "INSERT INTO RECIPE (user_id, recipe_name, description, prep_time_mins, cook_time_mins, servings, source_url) " 
                 + "VALUES (?, ?, ?, ?, ?, ?, ?);";

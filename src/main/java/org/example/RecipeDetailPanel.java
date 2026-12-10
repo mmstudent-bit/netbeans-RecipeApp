@@ -1,4 +1,4 @@
-package org.example; 
+package org.example;
 import javax.swing.*; 
 import javax.swing.event.ChangeEvent; 
 import javax.swing.event.ChangeListener; 
@@ -62,7 +62,7 @@ import java.awt.event.ActionListener;
             leftPanel.add(new JScrollPane(ingredientsTextArea)); 
             leftPanel.add(new JScrollPane(stepsTextArea)); 
             JPanel rightPanel = new JPanel(new BorderLayout()); 
-            rightPanel.setBackground(Color.DARK\_GRAY);
+            rightPanel.setBackground(Color.DARK_GRAY);
             macrosLabel = new JLabel();
             macrosLabel.setForeground(Color.WHITE); 
             macrosLabel.setFont(new Font("SansSerif", Font.PLAIN, 16)); 
@@ -86,7 +86,7 @@ import java.awt.event.ActionListener;
         private void servingSpinnerStateChanged(ChangeEvent evt) { 
             if (currentRecipe == null) return; 
             int newServings = (Integer) servingSpinner.getValue(); 
-            if (newServings != currentServings &amp;&amp; currentServings &gt; 0) { 
+            if (newServings != currentServings && currentServings > 0) { 
                 double scaleFactor = (double) newServings / (double) currentServings; 
                 currentRecipe.scalePortions(scaleFactor); 
                 this.currentServings = newServings;
