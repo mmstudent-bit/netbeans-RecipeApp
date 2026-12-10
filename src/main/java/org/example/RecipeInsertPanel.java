@@ -27,7 +27,7 @@ public class RecipeInsertPanel extends javax.swing.JPanel {
         urlTextField = new JTextField("https://www.allrecipes.com/recipe/10813/best-chocolate-chip-cookies/", 25);
         urlTextField.setFont(new Font("SansSerif", Font.PLAIN, 14));
 
-        String[] sites = { "AllRecipes", "FoodNetwork", "Generic Recipe Site" };
+        String[] sites = { "AllRecipes", "SimplyRecipes", "StayAtHomeChef" };
         websiteDropdown = new JComboBox<>(sites);
         websiteDropdown.setFont(new Font("SansSerif", Font.PLAIN, 14));
 
@@ -56,26 +56,30 @@ public class RecipeInsertPanel extends javax.swing.JPanel {
         add(notificationBanner, BorderLayout.SOUTH);
     }
 
-    /**
-     * Event handler for 'go' Button extraction trigger.
-     */
-    private void goButtonActionPerformed(ActionEvent evt) {
-        String targetUrl = urlTextField.getText().trim();
-        if (!mainFrame.getWebController().validateURL(targetUrl)) {
-            showNotification("Error: Please provide a valid HTTP/HTTPS URL.");
-            return;
-        }
+    
+ private void goButtonActionPerformed(java.awt.event.ActionEvent evt) {
+    String targetUrl = urlTextField.getText().trim();
 
-        try {
-            hideNotification();
-            Recipe extractedRecipe = mainFrame.getWebController().extractRecipeFromURL(targetUrl);
-            mainFrame.getRecipeDetailPanel().setRecipe(extractedRecipe);
-            mainFrame.showView("RECIPE_DETAIL");
-        } catch (Exception ex) {
-            showNotification("Extraction failed: " + ex.getMessage());
-        }
+    if (!mainFrame.getWebController().validateURL(targetUrl)) {
+        showNotification("Error: Please provide a valid HTTP/HTTPS URL.");
+        return;
     }
 
+    try {
+        hideNotification();
+        Recipe extractedRecipe = mainFrame.getWebController().extractRecipeFromURL(targetUrl);
+        mainFrame.getRecipeDetailPanel().setRecipe(extractedRecipe);
+        mainFrame.showView("RECIPE_DETAIL");
+    } catch (Throwable ex) {
+        ex.printStackTrace();
+
+        String msg = ex.getMessage();
+        if (msg == null || msg.trim().isEmpty()) {
+            msg = ex.toString(); 
+        }
+        showNotification("Extraction failed: " + msg);
+    }
+}
     public void showNotification(String message) {
         notificationLabel.setText("! " + message);
         notificationBanner.setVisible(true);
@@ -86,4 +90,6 @@ public class RecipeInsertPanel extends javax.swing.JPanel {
         notificationBanner.setVisible(false);
         revalidate();
     }
+    
+    
 }
