@@ -1,4 +1,4 @@
-package org.example;
+
 
 import java.util.ArrayList;
 import java.util.List;
@@ -108,4 +108,31 @@ public class Recipe {
 
     public List<RecipeStep> getSteps() { return steps; }
     public void setSteps(List<RecipeStep> steps) { this.steps = steps; }
+
+
+    public void loadRecipeIntoUI(Recipe recipe, RecipeDetailPanel panel) {
+        StringBuilder rawIng = new StringBuilder();
+        for (RecipeIngredient ing : recipe.getIngredients()) {
+            rawIng.append(ing.getQuantity()).append(" ")
+                    .append(ing.getUnit()).append(" ")
+                    .append(ing.getIngredient().getIngredientName()).append("\n");
+        }
+
+        StringBuilder rawSteps = new StringBuilder();
+        for (RecipeStep step : recipe.getSteps()) {
+            rawSteps.append(step.getInstruction()).append("\n");
+        }
+
+        panel.displayRecipe(
+                recipe.getRecipeName(),
+                recipe.getServings(),
+                rawIng.toString(),
+                rawSteps.toString(),
+                recipe.calculateTotalCalories(),
+                recipe.calculateTotalProtein(),
+                recipe.calculateTotalFat(),
+                recipe.calculateTotalCarbs()
+        );
+    }
+
 }

@@ -1,4 +1,4 @@
-package org.example;
+
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List; 
@@ -9,6 +9,7 @@ import java.security.NoSuchAlgorithmException;
 
     public class DatabaseController { 
         private String dbUrl;
+        private volatile String lastSaveError = "";
      
     
     public void DatabaseController(){
@@ -87,17 +88,18 @@ import java.security.NoSuchAlgorithmException;
     } 
 
     public boolean saveRecipe(Recipe recipe, int userId) { 
-        String insertRecipeSQL = "INSERT INTO RECIPE (user_id, recipe_name, description, prep_time_mins, cook_time_mins, servings, source_url) " 
-                + "VALUES (?, ?, ?, ?, ?, ?, ?);";
-        String insertIngLookupSQL = "INSERT OR IGNORE INTO INGREDIENTS (ingredient_name, default_unit, category, calories, protein, fat, carbs) " 
+        lastSaveError = "";
+        String insertRecipeSQL = "INSERT INTO RECIPE (user_id, recipe_name, description, prep_time_mins, cook_time_mins, servings, source_url, created_at) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP);";
+        String insertIngSQL = "INSERT INTO INGREDIENTS (ingredient_name, default_unit, category, calories, protein, fat, carbs) "
                 + "VALUES (?, ?, ?, ?, ?, ?, ?);"; 
-        String getIngIdSQL = "SELECT ingredient_id FROM INGREDIENTS WHERE ingredient_name = ?;"; 
         String insertRecipeIngSQL = "INSERT INTO RECIPE_INGREDIENTS (recipe_id, ingredient_id, quantity, unit, preparation_note) " 
                 + "VALUES (?, ?, ?, ?, ?);"; 
         String insertStepSQL = "INSERT INTO RECIPE_STEPS (recipe_id, step_number, instruction) VALUES (?, ?, ?);"; 
         Connection conn = null; 
         try { conn = getConnection(); 
         conn.setAutoCommit(false); 
+        ensureRecipeSchema(conn);
         int generatedRecipeId = -1; 
         try (PreparedStatement pstmt = conn.prepareStatement(insertRecipeSQL, Statement.RETURN_GENERATED_KEYS)) { 
             pstmt.setInt(1, userId); 
@@ -116,28 +118,31 @@ import java.security.NoSuchAlgorithmException;
                 } 
         } 
                 if (generatedRecipeId == -1) { 
-                    conn.rollback(); return false; 
+                    conn.rollback();
+                    lastSaveError = "SQLite did not return a recipe ID after inserting the recipe.";
+                    return false;
                 } 
                 for (RecipeIngredient ri : recipe.getIngredients()) { 
                     Ingredient base = ri.getIngredient(); 
                     String ingName = (base != null) ? base.getIngredientName() : "Unknown Ingredient"; 
-                    try (PreparedStatement pstmtIng = conn.prepareStatement(insertIngLookupSQL)) { 
-                        pstmtIng.setString(1, ingName); 
-                        pstmtIng.setString(2, ri.getUnit()); 
-                        pstmtIng.setString(3, (base != null) ? base.getCategory() : "General"); 
-                        pstmtIng.setDouble(4, (base != null) ? base.getCalories() : 0.0); 
-                        pstmtIng.setDouble(5, (base != null) ? base.getProtein() : 0.0); 
-                        pstmtIng.setDouble(6, (base != null) ? base.getFat() : 0.0); 
-                        pstmtIng.setDouble(7, (base != null) ? base.getCarbs() : 0.0); 
-                        pstmtIng.executeUpdate(); } int resolvedIngId = -1; 
-                    
-                    try (PreparedStatement pstmtGetId = conn.prepareStatement(getIngIdSQL)) { 
-                        pstmtGetId.setString(1, ingName); 
-                        ResultSet rsIng = pstmtGetId.executeQuery(); 
-                        if (rsIng.next()) { 
-                            resolvedIngId = rsIng.getInt("ingredient_id"); 
-                        } 
-                    } try (PreparedStatement pstmtRecIng = conn.prepareStatement(insertRecipeIngSQL)) { 
+                    int resolvedIngId = getIngredientId(conn, ingName);
+                    if (resolvedIngId == -1) {
+                        try (PreparedStatement pstmtIng = conn.prepareStatement(insertIngSQL)) {
+                            pstmtIng.setString(1, ingName);
+                            pstmtIng.setString(2, ri.getUnit());
+                            pstmtIng.setString(3, (base != null) ? base.getCategory() : "General");
+                            pstmtIng.setDouble(4, (base != null) ? base.getCalories() : 0.0);
+                            pstmtIng.setDouble(5, (base != null) ? base.getProtein() : 0.0);
+                            pstmtIng.setDouble(6, (base != null) ? base.getFat() : 0.0);
+                            pstmtIng.setDouble(7, (base != null) ? base.getCarbs() : 0.0);
+                            pstmtIng.executeUpdate();
+                        }
+                        resolvedIngId = getIngredientId(conn, ingName);
+                    }
+                    if (resolvedIngId == -1) {
+                        throw new SQLException("Unable to resolve ingredient: " + ingName);
+                    }
+                    try (PreparedStatement pstmtRecIng = conn.prepareStatement(insertRecipeIngSQL)) {
                         pstmtRecIng.setInt(1, generatedRecipeId); 
                         pstmtRecIng.setInt(2, resolvedIngId); 
                         pstmtRecIng.setDouble(3, ri.getQuantity()); 
@@ -157,7 +162,8 @@ import java.security.NoSuchAlgorithmException;
                     ex.printStackTrace(); 
                 } 
             }
-            System.err.println("Error saving recipe: " + e.getMessage()); 
+            lastSaveError = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+            System.err.println("Error saving recipe: " + lastSaveError);
             return false; 
         } finally { if (conn != null) { 
             try { conn.setAutoCommit(true); 
@@ -168,29 +174,86 @@ import java.security.NoSuchAlgorithmException;
             } 
         } 
     } 
-    } 
+    }
+
+    public String getLastSaveError() {
+        return lastSaveError;
+    }
+
+    private int getIngredientId(Connection conn, String ingredientName) throws SQLException {
+        String sql = "SELECT ingredient_id FROM INGREDIENTS WHERE ingredient_name = ? ORDER BY ingredient_id LIMIT 1;";
+        try (PreparedStatement statement = conn.prepareStatement(sql)) {
+            statement.setString(1, ingredientName);
+            try (ResultSet resultSet = statement.executeQuery()) {
+                return resultSet.next() ? resultSet.getInt("ingredient_id") : -1;
+            }
+        }
+    }
+
+    private void ensureRecipeSchema(Connection conn) throws SQLException {
+        if (!hasColumn(conn, "RECIPE", "servings")) {
+            try (Statement statement = conn.createStatement()) {
+                statement.execute("ALTER TABLE RECIPE ADD COLUMN servings INTEGER NOT NULL DEFAULT 1;");
+            }
+        }
+        if (!hasColumn(conn, "RECIPE", "source_url")) {
+            try (Statement statement = conn.createStatement()) {
+                statement.execute("ALTER TABLE RECIPE ADD COLUMN source_url TEXT;");
+            }
+        }
+        if (!hasColumn(conn, "RECIPE", "created_at")) {
+            try (Statement statement = conn.createStatement()) {
+                statement.execute("ALTER TABLE RECIPE ADD COLUMN created_at TEXT;");
+            }
+        }
+        if (!hasColumn(conn, "RECIPE_INGREDIENTS", "preparation_note")) {
+            try (Statement statement = conn.createStatement()) {
+                statement.execute("ALTER TABLE RECIPE_INGREDIENTS ADD COLUMN preparation_note TEXT;");
+            }
+            if (hasColumn(conn, "RECIPE_INGREDIENTS", "preperation_note")) {
+                try (Statement statement = conn.createStatement()) {
+                    statement.execute("UPDATE RECIPE_INGREDIENTS SET preparation_note = preperation_note;");
+                }
+            }
+        }
+    }
+
+    private boolean hasColumn(Connection conn, String tableName, String columnName) throws SQLException {
+        try (Statement statement = conn.createStatement();
+                ResultSet resultSet = statement.executeQuery("PRAGMA table_info(" + tableName + ");")) {
+            while (resultSet.next()) {
+                if (columnName.equalsIgnoreCase(resultSet.getString("name"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     public List<Recipe> getSavedRecipesByUser(int userId) {
         List<Recipe> recipeList = new ArrayList<>();
         String sql = "SELECT * FROM RECIPE WHERE user_id = ? ORDER BY created_at DESC;";
 
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setInt(1, userId);
-            ResultSet rs = pstmt.executeQuery();
+        try (Connection conn = getConnection()) {
+            ensureRecipeSchema(conn);
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setInt(1, userId);
+                ResultSet rs = pstmt.executeQuery();
 
-            while (rs.next()) {
-                int recipeId = rs.getInt("recipe_id");
-                Recipe recipe = new Recipe(
-                        recipeId,
-                        rs.getString("recipe_name"),
-                        rs.getString("description"),
-                        rs.getInt("prep_time_mins"),
-                        rs.getInt("cook_time_mins"),
-                        rs.getInt("servings")
-                );
-                recipe.setIngredients(getIngredientsForRecipe(conn, recipeId));
-                recipe.setSteps(getStepsForRecipe(conn, recipeId));
-                recipeList.add(recipe);
+                while (rs.next()) {
+                    int recipeId = rs.getInt("recipe_id");
+                    Recipe recipe = new Recipe(
+                            recipeId,
+                            rs.getString("recipe_name"),
+                            rs.getString("description"),
+                            rs.getInt("prep_time_mins"),
+                            rs.getInt("cook_time_mins"),
+                            rs.getInt("servings")
+                    );
+                    recipe.setIngredients(getIngredientsForRecipe(conn, recipeId));
+                    recipe.setSteps(getStepsForRecipe(conn, recipeId));
+                    recipeList.add(recipe);
+                }
             }
         } catch (SQLException e) {
             System.err.println("Error reading saved recipes: " + e.getMessage());
@@ -259,27 +322,29 @@ import java.security.NoSuchAlgorithmException;
         List<Recipe> results = new ArrayList<>();
         String sql = "SELECT * FROM RECIPE WHERE user_id = ? AND (recipe_name LIKE ? OR description LIKE ?) ORDER BY created_at DESC;";
 
-        try (Connection conn = getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setInt(1, userId);
-            String searchPattern = "%" + keyword.trim() + "%";
-            pstmt.setString(2, searchPattern);
-            pstmt.setString(3, searchPattern);
+        try (Connection conn = getConnection()) {
+            ensureRecipeSchema(conn);
+            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                pstmt.setInt(1, userId);
+                String searchPattern = "%" + keyword.trim() + "%";
+                pstmt.setString(2, searchPattern);
+                pstmt.setString(3, searchPattern);
 
-            ResultSet rs = pstmt.executeQuery();
-            while (rs.next()) {
-                int recipeId = rs.getInt("recipe_id");
-                Recipe recipe = new Recipe(
-                        recipeId,
-                        rs.getString("recipe_name"),
-                        rs.getString("description"),
-                        rs.getInt("prep_time_mins"),
-                        rs.getInt("cook_time_mins"),
-                        rs.getInt("servings")
-                );
-                recipe.setIngredients(getIngredientsForRecipe(conn, recipeId));
-                recipe.setSteps(getStepsForRecipe(conn, recipeId));
-                results.add(recipe);
+                ResultSet rs = pstmt.executeQuery();
+                while (rs.next()) {
+                    int recipeId = rs.getInt("recipe_id");
+                    Recipe recipe = new Recipe(
+                            recipeId,
+                            rs.getString("recipe_name"),
+                            rs.getString("description"),
+                            rs.getInt("prep_time_mins"),
+                            rs.getInt("cook_time_mins"),
+                            rs.getInt("servings")
+                    );
+                    recipe.setIngredients(getIngredientsForRecipe(conn, recipeId));
+                    recipe.setSteps(getStepsForRecipe(conn, recipeId));
+                    results.add(recipe);
+                }
             }
         } catch (SQLException e) {
             System.err.println("Search query error: " + e.getMessage());

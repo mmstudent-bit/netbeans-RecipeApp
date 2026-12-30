@@ -1,13 +1,16 @@
-package org.example;
+
 import javax.swing.*; 
 import java.awt.*; 
 import java.awt.event.ActionEvent; 
 import java.awt.event.ActionListener; 
+import java.io.IOException;
+import org.jsoup.HttpStatusException;
 
 public class RecipeInsertPanel extends javax.swing.JPanel { 
     private JTextField urlTextField; 
     private JComboBox<String> websiteDropdown;
     private JButton goButton;
+    private JButton pasteSourceButton;
     private JPanel notificationBanner;
     private JLabel notificationLabel;
     private MainFrame mainFrame;
@@ -40,9 +43,14 @@ public class RecipeInsertPanel extends javax.swing.JPanel {
             }
         });
 
+        pasteSourceButton = new JButton("Paste page source");
+        pasteSourceButton.setFont(new Font("SansSerif", Font.BOLD, 14));
+        pasteSourceButton.addActionListener(evt -> pasteSourceButtonActionPerformed());
+
         inputPanel.add(urlTextField);
         inputPanel.add(websiteDropdown);
         inputPanel.add(goButton);
+        inputPanel.add(pasteSourceButton);
         add(inputPanel, BorderLayout.CENTER);
 
         notificationBanner = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -57,29 +65,58 @@ public class RecipeInsertPanel extends javax.swing.JPanel {
     }
 
     
- private void goButtonActionPerformed(java.awt.event.ActionEvent evt) {
-    String targetUrl = urlTextField.getText().trim();
+    private void goButtonActionPerformed(java.awt.event.ActionEvent evt) {
+        String targetUrl = urlTextField.getText().trim();
 
-    if (!mainFrame.getWebController().validateURL(targetUrl)) {
-        showNotification("Error: Please provide a valid HTTP/HTTPS URL.");
-        return;
-    }
-
-    try {
-        hideNotification();
-        Recipe extractedRecipe = mainFrame.getWebController().extractRecipeFromURL(targetUrl);
-        mainFrame.getRecipeDetailPanel().setRecipe(extractedRecipe);
-        mainFrame.showView("RECIPE_DETAIL");
-    } catch (Throwable ex) {
-        ex.printStackTrace();
-
-        String msg = ex.getMessage();
-        if (msg == null || msg.trim().isEmpty()) {
-            msg = ex.toString(); 
+        if (!mainFrame.getWebController().validateURL(targetUrl)) {
+            showNotification("Error: Please provide a valid HTTP/HTTPS URL.");
+            return;
         }
-        showNotification("Extraction failed: " + msg);
+
+        try {
+            Recipe extractedRecipe = mainFrame.getWebController().extractRecipeFromURL(targetUrl);
+            showImportedRecipe(extractedRecipe);
+        } catch (HttpStatusException ex) {
+            JOptionPane.showMessageDialog(this,
+                    WebImportController.httpFailureMessage(ex.getStatusCode()),
+                    "Recipe import rejected", JOptionPane.WARNING_MESSAGE);
+        } catch (IOException | IllegalArgumentException ex) {
+            showNotification("Extraction failed: " + errorMessage(ex));
+        }
     }
-}
+
+    private void pasteSourceButtonActionPerformed() {
+        JTextArea sourceArea = new JTextArea(18, 60);
+        sourceArea.setLineWrap(false);
+        JPanel pastePanel = new JPanel(new BorderLayout(8, 8));
+        pastePanel.add(new JLabel("Paste the recipe page's HTML source. It will be processed only on this computer."), BorderLayout.NORTH);
+        pastePanel.add(new JScrollPane(sourceArea), BorderLayout.CENTER);
+
+        int result = JOptionPane.showConfirmDialog(this, pastePanel, "Paste recipe page source",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (result != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        try {
+            Recipe extractedRecipe = mainFrame.getWebController().extractRecipeFromHtml(sourceArea.getText());
+            showImportedRecipe(extractedRecipe);
+        } catch (IOException | IllegalArgumentException ex) {
+            showNotification("Extraction failed: " + errorMessage(ex));
+        }
+    }
+
+    private void showImportedRecipe(Recipe recipe) {
+        hideNotification();
+        mainFrame.getRecipeDetailPanel().setRecipe(recipe);
+        mainFrame.showView("RECIPE_DETAIL");
+    }
+
+    private String errorMessage(Exception ex) {
+        String message = ex.getMessage();
+        return message == null || message.trim().isEmpty() ? ex.toString() : message;
+    }
+
     public void showNotification(String message) {
         notificationLabel.setText("! " + message);
         notificationBanner.setVisible(true);

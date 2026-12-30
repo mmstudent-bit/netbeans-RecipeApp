@@ -1,4 +1,4 @@
-package org.example;
+
 
 public class Ingredient {
 
@@ -108,4 +108,6 @@ public class Ingredient {
     boolean getIngredientId() {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
+
+
 }

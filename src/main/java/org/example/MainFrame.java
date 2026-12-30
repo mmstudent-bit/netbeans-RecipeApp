@@ -1,6 +1,5 @@
-package org.example; 
-import org.example.DatabaseController;
-import javax.swing.*; 
+
+import javax.swing.*;
 import java.awt.*;
 
 

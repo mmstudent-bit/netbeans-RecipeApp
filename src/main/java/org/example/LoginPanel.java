@@ -1,4 +1,4 @@
-package org.example;
+
 import javax.swing.*; 
 import java.awt.*; 
 import java.awt.event.ActionEvent; 
@@ -9,6 +9,7 @@ public class LoginPanel extends javax.swing.JPanel {
     private JTextField usernameField; 
     private JPasswordField passwordField; 
     private JButton okButton; 
+    private JButton createAccountButton;
     private JButton guestButton; 
     private MainFrame mainFrame; 
     
@@ -53,6 +54,14 @@ public class LoginPanel extends javax.swing.JPanel {
             @Override 
             public void actionPerformed(ActionEvent evt){ 
                 okButtonActionPerformed(evt); } }); 
+            createAccountButton = new JButton("Create Account");
+            createAccountButton.setPreferredSize(new Dimension(140, 35));
+            createAccountButton.addActionListener(new ActionListener() {
+                @Override
+                public void actionPerformed(ActionEvent evt) {
+                    createAccountButtonActionPerformed(evt);
+                }
+            });
             guestButton = new JButton("Guest"); 
             guestButton.setPreferredSize(new Dimension(90, 35)); 
             guestButton.addActionListener(new ActionListener() { 
@@ -63,6 +72,7 @@ public class LoginPanel extends javax.swing.JPanel {
             }); 
             
             buttonPanel.add(okButton);
+            buttonPanel.add(createAccountButton);
             buttonPanel.add(guestButton); 
             gbc.gridy = 3; 
             gbc.gridwidth = 2; 
@@ -72,7 +82,7 @@ public class LoginPanel extends javax.swing.JPanel {
     private void okButtonActionPerformed(ActionEvent evt) { 
         String username = usernameField.getText().trim(); 
         String password = new String(passwordField.getPassword()); 
-            if (username.isEmpty() || password.isEmpty()) { 
+            if (!hasCredentials(username, password)) {
                 JOptionPane.showMessageDialog(this, "Please enter both username and password.", "Input Error", JOptionPane.WARNING_MESSAGE); 
                 return; 
             } 
@@ -85,6 +95,28 @@ public class LoginPanel extends javax.swing.JPanel {
                     JOptionPane.showMessageDialog(this, "Invalid username or password.", "Authentication Failed", JOptionPane.ERROR_MESSAGE); 
                 } 
     } 
+
+    private void createAccountButtonActionPerformed(ActionEvent evt) {
+        String username = usernameField.getText().trim();
+        String password = new String(passwordField.getPassword());
+        if (!hasCredentials(username, password)) {
+            JOptionPane.showMessageDialog(this, "Please enter both username and password.", "Input Error", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (mainFrame.getDbController().registerUser(username, password)) {
+            JOptionPane.showMessageDialog(this, "Account created. Please log in.", "Account Created", JOptionPane.INFORMATION_MESSAGE);
+        } else {
+            JOptionPane.showMessageDialog(this,
+                    "Unable to create account. The username may already be in use, or a database error occurred.",
+                    "Account Creation Failed", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    static boolean hasCredentials(String username, String password) {
+        return username != null && !username.trim().isEmpty() && password != null && !password.isEmpty();
+    }
+
     private void guestButtonActionPerformed(ActionEvent evt) {
         mainFrame.setGuestMode(true); 
         mainFrame.setCurrentUserId(-1); 
