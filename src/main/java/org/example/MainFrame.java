@@ -49,12 +49,14 @@ private void initComponents(){
 }
     
     public void showView(String viewName) { 
-        if ("RECIPE_DETAIL".equals(viewName)) { 
-        recipeDetailPanel.updateViewForUserRole(isGuestMode); 
-            } else if ("SAVED_RECIPES".equals(viewName)) {
+        if ("RECIPE_INSERT".equals(viewName)) {
+            recipeInsertPanel.updateSavedRecipesButtonState(isGuestMode, currentUserId);
+        } else if ("RECIPE_DETAIL".equals(viewName)) {
+            recipeDetailPanel.updateViewForUserRole(isGuestMode);
+        } else if ("SAVED_RECIPES".equals(viewName)) {
             savedRecipesPanel.refreshRecipes(); 
-    } 
-            cardLayout.show(containerPanel, viewName); 
+        }
+        cardLayout.show(containerPanel, viewName);
     } 
     
     public DatabaseController getDbController() {

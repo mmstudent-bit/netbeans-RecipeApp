@@ -10,6 +10,7 @@ public class RecipeInsertPanel extends javax.swing.JPanel {
     private JTextField urlTextField; 
     private JButton goButton;
     private JButton pasteSourceButton;
+    private JButton savedRecipesButton;
     private JPanel notificationBanner;
     private JLabel notificationLabel;
     private MainFrame mainFrame;
@@ -42,9 +43,15 @@ public class RecipeInsertPanel extends javax.swing.JPanel {
         pasteSourceButton.setFont(new Font("SansSerif", Font.BOLD, 14));
         pasteSourceButton.addActionListener(evt -> pasteSourceButtonActionPerformed());
 
+        savedRecipesButton = new JButton("Saved Recipes");
+        savedRecipesButton.setFont(new Font("SansSerif", Font.BOLD, 14));
+        savedRecipesButton.setEnabled(false);
+        savedRecipesButton.addActionListener(evt -> mainFrame.showView("SAVED_RECIPES"));
+
         inputPanel.add(urlTextField);
         inputPanel.add(goButton);
         inputPanel.add(pasteSourceButton);
+        inputPanel.add(savedRecipesButton);
         add(inputPanel, BorderLayout.CENTER);
 
         notificationBanner = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -56,6 +63,10 @@ public class RecipeInsertPanel extends javax.swing.JPanel {
         notificationBanner.setVisible(false);
 
         add(notificationBanner, BorderLayout.SOUTH);
+    }
+
+    void updateSavedRecipesButtonState(boolean isGuestMode, int currentUserId) {
+        savedRecipesButton.setEnabled(!isGuestMode && currentUserId != -1);
     }
 
     
