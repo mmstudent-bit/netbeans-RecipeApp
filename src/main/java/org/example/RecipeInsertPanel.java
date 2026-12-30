@@ -8,7 +8,6 @@ import org.jsoup.HttpStatusException;
 
 public class RecipeInsertPanel extends javax.swing.JPanel { 
     private JTextField urlTextField; 
-    private JComboBox<String> websiteDropdown;
     private JButton goButton;
     private JButton pasteSourceButton;
     private JPanel notificationBanner;
@@ -27,12 +26,8 @@ public class RecipeInsertPanel extends javax.swing.JPanel {
         JPanel inputPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 150));
         inputPanel.setOpaque(false);
 
-        urlTextField = new JTextField("https://www.allrecipes.com/recipe/10813/best-chocolate-chip-cookies/", 25);
+        urlTextField = new JTextField("https://www.allrecipes.com/recipe/10813/best-chocolate-chip-cookies/", 40);
         urlTextField.setFont(new Font("SansSerif", Font.PLAIN, 14));
-
-        String[] sites = { "AllRecipes", "SimplyRecipes", "StayAtHomeChef" };
-        websiteDropdown = new JComboBox<>(sites);
-        websiteDropdown.setFont(new Font("SansSerif", Font.PLAIN, 14));
 
         goButton = new JButton("go");
         goButton.setFont(new Font("SansSerif", Font.BOLD, 14));
@@ -48,7 +43,6 @@ public class RecipeInsertPanel extends javax.swing.JPanel {
         pasteSourceButton.addActionListener(evt -> pasteSourceButtonActionPerformed());
 
         inputPanel.add(urlTextField);
-        inputPanel.add(websiteDropdown);
         inputPanel.add(goButton);
         inputPanel.add(pasteSourceButton);
         add(inputPanel, BorderLayout.CENTER);
